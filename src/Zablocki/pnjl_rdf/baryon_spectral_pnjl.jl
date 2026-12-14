@@ -82,7 +82,11 @@ function find_diquark_energy_q_rdf(T, mu, q, m, param, Phi, Phibar)
     EQ = sqrt(q^2 + 4m^2)
 
     if EQ > mu && realpart_D_normal_rdf(T, mu, 0.0, q, m, param, Phi, Phibar) * realpart_D_normal_rdf(T, mu, EQ - 2mu, q, m, param, Phi, Phibar) < 0.0
-        return bisection(x -> realpart_D_normal_rdf(T, mu, x, q, m, param, Phi, Phibar), 0.0, EQ - 2mu)
+        res = bisection(x -> realpart_D_normal_rdf(T, mu, x, q, m, param, Phi, Phibar), 0.0, EQ - 2mu)
+        if (EQ - 2mu - res) < 1e-5
+            res=0.0
+        end
+        return res
     end
 
     return 0.0

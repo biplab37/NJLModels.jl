@@ -25,15 +25,15 @@ end
 _integrand_potential_pi_m(T, mu, om, q, m, param) = _integrand_potential_m(phase_shift_pi_q_m, T, mu, om, q, m, 3, param)
 _integrand_potential_sigma_m(T, mu, om, q, m, param) = _integrand_potential_m(phase_shift_sigma_q_m, T, mu, om, q, m, 1, param)
 
-_potential_fluctuation_pi_m(T, mu, m, param; rtol=1e-2) = _potential_fluctuation_m(_integrand_potential_pi_m, T, mu, m, param, rtol=rtol)
-_potential_fluctuation_sigma_m(T, mu, m, param; rtol=1e-2) = _potential_fluctuation_m(_integrand_potential_sigma_m, T, mu, m, param, rtol=rtol)
+_potential_fluctuation_pi_m(T, mu, m, param; rtol=1e-2, LD = 1.0) = _potential_fluctuation_m(_integrand_potential_pi_m, T, mu, m, param, rtol=rtol, LD=LD)
+_potential_fluctuation_sigma_m(T, mu, m, param; rtol=1e-2, LD = 1.0) = _potential_fluctuation_m(_integrand_potential_sigma_m, T, mu, m, param, rtol=rtol, LD=LD)
 
-function potential_fluctuations(T, mu, m, param; rtol=1e-2)
-    return _potential_fluctuation_pi_m(T, mu, m, param; rtol=rtol) + _potential_fluctuation_sigma_m(T, mu, m, param; rtol=rtol)
+function potential_fluctuations(T, mu, m, param; rtol=1e-2, LD=1.0)
+    return _potential_fluctuation_pi_m(T, mu, m, param; rtol=rtol, LD=LD) + _potential_fluctuation_sigma_m(T, mu, m, param; rtol=rtol, LD=LD)
 end
 
-function potential_total(T, mu, m, param; rtol=1e-2)
-    return potential_mean_field(T, mu, m, param) + potential_fluctuations(T, mu, m, param; rtol=rtol)
+function potential_total(T, mu, m, param; rtol=1e-2, LD=1.0)
+    return potential_mean_field(T, mu, m, param) + potential_fluctuations(T, mu, m, param; rtol=rtol, LD=LD)
 end
 
 function gap_mean_field(T, mu, param)
@@ -42,10 +42,16 @@ function gap_mean_field(T, mu, param)
     return UsefulFunctions.bisection(der, 0.0, param.Λ)
 end
 
-function gap_fluctuations(T, mu, param; rtol=1e-2)
-    der(m) = UsefulFunctions._derivative(x->potential_fluctuations(T, mu, x, param; rtol=rtol), m)
+function gap_fluctuations(T, mu, param; rtol=1e-2, LD=1.0, guess=0.3)
+    der(m) = UsefulFunctions._first_derivative_smooth(x->potential_total(T, mu, x, param; rtol=rtol, LD=LD), m, dx=1e-3)
 
-    return UsefulFunctions.NewtonRaphson(der, 0.3)
+    return UsefulFunctions.NewtonRaphson(der, guess)
 end
 
-export potential_mean_field, potential_fluctuations, potential_total
+function gap_fluctuations2(T, mu, param; rtol=1e-2, LD=1.0, guess=0.3)
+    der(m) = UsefulFunctions._first_derivative_smooth(x->potential_total(T, mu, x, param; rtol=rtol, LD=LD), m, dx=1e-3)
+
+    return nlsolve(x->der(x[1]), [guess])
+end
+
+export potential_mean_field, potential_fluctuations, potential_total, gap_mean_field, gap_fluctuations
